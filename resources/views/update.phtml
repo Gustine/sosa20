@@ -11,7 +11,12 @@
  * MR 2025-10 if img/image.png is present, display the user's Sosa numbers (requires adding a column to the wt_sosa table).
  * RickM 2025-11 improved wording of messages in English.
  * MR 2025-12 when memory_limit == -1 (no limit).
+ * MR 2026-12 webtrees 2.3 compatibility update.
  */
+
+namespace Fisharebest\Webtrees;
+
+use Fisharebest\Database\DB as BaseDB;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Functions\FunctionsPrint; 
 use Fisharebest\Webtrees\I18N; 
@@ -20,8 +25,6 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Site;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\View;
-use Illuminate\Database\Capsule\Manager as DB;
-use Illuminate\Database\Schema\Blueprint;
 
 echo '<div class="wt-main-wrapper">' ;
 	echo '<table class="table wt-facts-table">';
@@ -54,9 +57,9 @@ echo '</div>';
  */
 function find_root_xref($sosa_gid)
 {
-	$root_xref = DB::table('sosa')
-	->where('sosa_num', '=', 1)
-	->where('sosa_gid', '=', $sosa_gid)
+	$root_xref = DB::query(table: 'sosa')
+	->whereEqual('sosa_num', 1)
+	->whereEqual('sosa_gid', $sosa_gid)
 	->value('sosa_xref') ;
 	return $root_xref; 
 }
@@ -219,9 +222,9 @@ function fill_sosa_table($sosa_gid, $sosa_root_xref, $tree, $user_id)
  */
 function delete_all_sosas($sosa_gid, $user_id)
 {
-	DB::table('sosa')
-		->where('sosa_gid', '=', $sosa_gid)
-		->where('user_id', '=', $user_id)
+	DB::query(table: 'sosa')
+		->whereEqual('sosa_gid', $sosa_gid)
+		->whereEqual('user_id', $user_id)
 		->delete();
 }
 
@@ -230,7 +233,7 @@ function delete_all_sosas($sosa_gid, $user_id)
  */
 function insert_sosa_table($sosa_xref, $sosa_gid, $sosa_num, $sosa_gen, $user_id)
 {
-	DB::table('sosa')->insert([
+	DB::query(table: 'sosa')->insert([
 		'sosa_xref' => $sosa_xref,
 		'sosa_gid' => $sosa_gid,
 		'sosa_num' => $sosa_num,
@@ -244,10 +247,10 @@ function insert_sosa_table($sosa_xref, $sosa_gid, $sosa_num, $sosa_gen, $user_id
  */
 function find_sosa_id($sosa_gid, $sosa_num, $user_id)
 {
-	$sosa_id = DB::table('sosa')
-	->where('sosa_num', '=', $sosa_num)
-	->where('sosa_gid', '=', $sosa_gid)
-	->where('user_id', '=', $user_id)
+	$sosa_id = DB::query(table: 'sosa')
+	->whereEqual('sosa_num', $sosa_num)
+	->whereEqual('sosa_gid', $sosa_gid)
+	->whereEqual('user_id', $user_id)
 	->value('sosa_id') ;
 	return $sosa_id;
 }
@@ -257,9 +260,9 @@ function find_sosa_id($sosa_gid, $sosa_num, $user_id)
  */
 function find_sosa_num_from_id($sosa_id, $user_id)
 {
-	$sosa_num = DB::table('sosa')
-	->where('sosa_id', '=', $sosa_id)
-	->where('user_id', '=', $user_id)
+	$sosa_num = DB::query(table: 'sosa')
+	->whereEqual('sosa_id', $sosa_id)
+	->whereEqual('user_id', $user_id)
 	->value('sosa_num') ;
 	return $sosa_num;
 }

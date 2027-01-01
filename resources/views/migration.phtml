@@ -4,8 +4,15 @@
  * help : https://gustine.eu/mode_emploi/sosa.php
  * MR 2025-10 each member uses its own Sosa numbers.
  * RickM 2025-11 improved wording of messages in English.
- * MR 2026-10 adds a database schema and increases the size of `sosa_xref` to 20 characters, consistent with the webtrees core.
+ * MR 2026-09 adds a database schema and increases the size of `sosa_xref` to 20 characters, consistent with the webtrees core.
+ * MR 2026-12 webtrees 2.3 compatibility update.
  */
+
+namespace Fisharebest\Webtrees;
+
+use Fisharebest\Database\DB as BaseDB;
+use Fisharebest\Database\Schema\Schema;
+use Fisharebest\Database\Schema\Table;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Functions\FunctionsPrint; 
 use Fisharebest\Webtrees\I18N; 
@@ -14,8 +21,7 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Site;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\View;
-use Illuminate\Database\Capsule\Manager as DB;
-use Illuminate\Database\Schema\Blueprint;
+use Throwable;
 
 /* 	schema 0: the sosa table does not exist
 	schema 1: biginteger(‘sosa_num’) was introduced in version 2025-05
@@ -23,23 +29,31 @@ use Illuminate\Database\Schema\Blueprint;
 	schema 3: string(‘sosa_xref’, 20)
 */
 
-function create3()
+function create3(): Schema
 {
-	DB::schema()->create('sosa', function (Blueprint $table): void {
-		$table->increments('sosa_id');
-		$table->string('sosa_xref', 20);
-		$table->biginteger('sosa_num');
-		$table->integer('sosa_gen');
-		$table->integer('sosa_gid');
-		$table->unique('sosa_id');
-		$table->integer('user_id');
-	});
+	return DB::schema(tables: [
+		DB::table(
+			name: 'sosa',
+			columns: [
+				DB::integer(name: 'sosa_id')->autoIncrement()->notNull(),
+				DB::varchar(name: 'sosa_xref', length: 20),
+				DB::bigInteger(name: 'sosa_num'),
+				DB::integer(name: 'sosa_gen'),
+				DB::integer(name: 'sosa_gid'),
+				DB::integer(name: 'user_id'),
+                ],
+			primary_key: DB::primaryKey(columns: ['sosa_id']),
+			indexes: [
+				DB::unique(name: 'sosa_id', columns: ['module_name']),
+				],
+		),
+	]);
 }
 
 function migrate1($data)
 { // user_id does not exist (schema 0 or 1 of sosa module) : by default user_id = -1
 	foreach ($data as $datum) {
-		DB::table('sosa')->insert([
+		DB::query(table: 'sosa')->insert([
 			'sosa_xref' => $datum->sosa_xref,
 			'sosa_num' => $datum->sosa_num,
 			'sosa_gen' => $datum->sosa_gen,
@@ -53,7 +67,7 @@ function migrate1($data)
 function migrate2($data)
 { // user_id exists (schema 2 of sosa module)
 	foreach ($data as $datum) {
-		DB::table('sosa')->insert([
+		DB::query(table: 'sosa')->insert([
 			'sosa_xref' => $datum->sosa_xref,
 			'sosa_num' => $datum->sosa_num,
 			'sosa_gen' => $datum->sosa_gen,
@@ -70,7 +84,7 @@ switch ($old_schema) {
 		break;
 	case '1':
 		// First we backup data
-		$data = DB::table('sosa')->get();
+		$data = DB::query(table: 'sosa')->get();
 		// then drop table
 		DB::schema()->drop('sosa');
 		// and recreate it with new structure.
@@ -80,7 +94,7 @@ switch ($old_schema) {
 		break;
 	case '2':
 		// First we backup data
-		$data = DB::table('sosa')->get();
+		$data = DB::query(table: 'sosa')->get();
 		// then drop table
 		DB::schema()->drop('sosa');
 		// and recreate it with new structure.
@@ -111,4 +125,3 @@ echo '<div class="wt-main-wrapper">' ;
 		}
 	echo '</td></tr></table>';
 echo '</div>';
-

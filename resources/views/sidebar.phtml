@@ -14,10 +14,13 @@
  * MR 2025-11 the ssbranch_gen and own_numbers parameters now determine the display, rather than the presence of symbols.png or image.webp.
  * RickM 2025-11 improved wording of messages in English.
  * MR 2025-11 when neither vesta-extended-relationship nor relationship-chart are enabled.
- * MR 2026-09 webtrees 2.3 : new syntax ModuleAction for routes.
- * MR 2026-10 adds a database schema and increases the size of `sosa_xref` to 20 characters, consistent with the webtrees core.
+ * MR 2026-09 adds a database schema and increases the size of `sosa_xref` to 20 characters, consistent with the webtrees core.
+ * MR 2026-12 webtrees 2.3 compatibility update.
  */
 
+namespace Fisharebest\Webtrees;
+
+use Fisharebest\Database\DB as BaseDB;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Functions\FunctionsPrint;
 use Fisharebest\Webtrees\Http\RequestHandlers\ModuleAction;
@@ -28,8 +31,6 @@ use Fisharebest\Webtrees\Services\UserService;
 use Fisharebest\Webtrees\Services\RelationshipService;
 use Fisharebest\Webtrees\Site;
 use Fisharebest\Webtrees\View;
-use Illuminate\Database\Capsule\Manager as DB;
-use Illuminate\Database\Schema\Blueprint;
 
 /**
  * Get the ordinal suffix for a number based on the language.
@@ -432,10 +433,10 @@ function calc_ssbranch($individual, $num_sosa, $gene, $ssbranch_gen, $ged_id, $v
 */
 function find_sosa_num($sosa_xref, $sosa_gid, $user_id)
 {
-	$sosa_num = DB::table('sosa')
-	->where('sosa_xref', '=', $sosa_xref)
-	->where('sosa_gid', '=', $sosa_gid)
-	->where('user_id', '=', $user_id)
+	$sosa_num = DB::query(table: 'sosa')
+	->whereEqual('sosa_xref', $sosa_xref)
+	->whereEqual('sosa_gid', $sosa_gid)
+	->whereEqual('user_id', $user_id)
 	->value('sosa_num') ;
 	if ($sosa_num > 0) return $sosa_num;
 	else return 0;
@@ -447,10 +448,10 @@ function find_sosa_num($sosa_xref, $sosa_gid, $user_id)
 */
 function find_sosa_gen($sosa_xref, $sosa_gid, $user_id)
 {
-	$sosa_gen = DB::table('sosa')
-	->where('sosa_xref', '=', $sosa_xref)
-	->where('sosa_gid', '=', $sosa_gid)
-	->where('user_id', '=', $user_id)
+	$sosa_gen = DB::query(table: 'sosa')
+	->whereEqual('sosa_xref', $sosa_xref)
+	->whereEqual('sosa_gid', $sosa_gid)
+	->whereEqual('user_id', $user_id)
 	->value('sosa_gen') ;
 	if ($sosa_gen > 0) return $sosa_gen;
 	else return 0;
@@ -461,10 +462,10 @@ function find_sosa_gen($sosa_xref, $sosa_gid, $user_id)
  */
 function find_root_xref($sosa_gid, $user_id)
 {
-	$root_xref = DB::table('sosa')
-	->where('sosa_num', '=', 1)
-	->where('sosa_gid', '=', $sosa_gid)
-	->where('user_id', '=', $user_id)
+	$root_xref = DB::query(table: 'sosa')
+	->whereEqual('sosa_num', 1)
+	->whereEqual('sosa_gid', $sosa_gid)
+	->whereEqual('user_id', $user_id)
 	->value('sosa_xref') ;
 	return $root_xref;
 }
@@ -517,10 +518,10 @@ function test_sosa_table($indi_xref, $tree, $old_schema, $schema)
 */
 function find_sosa_xref($sosa_num, $sosa_gid, $user_id)
 {
-	$sosa_xref = DB::table('sosa')
-	->where('sosa_num', '=', $sosa_num)
-	->where('sosa_gid', '=', $sosa_gid)
-	->where('user_id', '=', $user_id)
+	$sosa_xref = DB::query(table: 'sosa')
+	->whereEqual('sosa_num', $sosa_num)
+	->whereEqual('sosa_gid', $sosa_gid)
+	->whereEqual('user_id',  $user_id)
 	->value('sosa_xref') ;
 	return $sosa_xref;
 }
