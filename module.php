@@ -33,18 +33,20 @@
  * MR 2026-01 when vesta_extended_relationship is enabled but vesta_common is disabled.
  * MR 2026-09 adds a database schema and increases the size of `sosa_xref` to 20 characters, consistent with the webtrees core.
  * MR 2026-11 error when web crawlers try to access the help page of a private tree.
- ┌─────────────────────────────────────────────────────────────────┐
- │ MR 2026-11 webtrees 2.3 compatibility update                    │
- │            latest-version.txt instead of GuzzleHttp             │
- │            Registry::container() instead of new UserService()   │
- │            Translation::fromPhpFile                             │
- └─────────────────────────────────────────────────────────────────┘
+ ┌─────────────────────────────────────────────────────────────────────────────────────────┐
+ │ MR 2026-12 webtrees 2.3 compatibility update                                            │
+ │            latest-version.txt instead of GuzzleHttp                                     │
+ │            Registry::container() instead of new UserService()                           │
+ │            Translation::fromPhpFile                                                     │
+ │            use Fisharebest\Database\DB instead of Illuminate\Database\Capsule\Manager   │
+ └─────────────────────────────────────────────────────────────────────────────────────────┘
  */
 
 declare(strict_types=1);
 namespace Fisharebest\Webtrees;
 
 use Fig\Http\Message\StatusCodeInterface;
+use Fisharebest\Database\DB as BaseDB;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\FlashMessages;
 use Fisharebest\Webtrees\I18N;
@@ -63,7 +65,6 @@ use Fisharebest\Webtrees\Services\UserService;
 use Fisharebest\Webtrees\View;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Webtrees;
-use Illuminate\Database\Capsule\Manager as DB;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
@@ -77,7 +78,7 @@ class SosaModule extends AbstractModule implements ModuleConfigInterface, Module
 	use ModuleCustomTrait;
 	use ModuleSidebarTrait;
 // ┌─ webtrees 2.3 ───────────────────────────────
-	public const CUSTOM_VERSION = '2026.11.07';
+	public const CUSTOM_VERSION = '2026.12.31';
 	public const GITHUB_REPO = 'Gustine/sosa20';
 	public const SOSA_SCHEMA = '3';
 // └──────────────────────────────────────────────
@@ -213,16 +214,16 @@ class SosaModule extends AbstractModule implements ModuleConfigInterface, Module
 	public function getSidebarContent(Individual $individual): string
 	{
 		// Detects if the module vesta_extended_relationships is installed AND enabled, AND if vesta_common is enabled.
-		$status_extended = DB::table('module')
-			->where('module_name', '=', '_vesta_extended_relationships_')
+		$status_extended = DB::query(table: 'module')
+			->whereEqual('module_name', '_vesta_extended_relationships_')
 			->value('status') ;
-		$status_common = DB::table('module')
-			->where('module_name', '=', '_vesta_common_')
+		$status_common = DB::query(table: 'module')
+			->whereEqual('module_name', '_vesta_common_')
 			->value('status') ;
 		if ( ($status_extended === 'enabled') && ($status_common === 'enabled') && file_exists(__DIR__ . '/../vesta_extended_relationships/module.php') ) $vesta_extended = 1; 
 		else {
-			$status = DB::table('module')
-				->where('module_name', '=', 'relationships_chart')
+			$status = DB::query(table: 'module')
+				->whereEqual('module_name', 'relationships_chart')
 				->value('status') ;
 			if ($status === 'enabled') $vesta_extended = 0; else $vesta_extended = -1;
 		}
@@ -376,6 +377,8 @@ class SosaModule extends AbstractModule implements ModuleConfigInterface, Module
 			if ( file_exists(__DIR__ . '/resources/img/help.png') ) $urlhelp = $this->assetUrl('img/help.png');
 			else $urlhelp = '';
 
+			$version = self::CUSTOM_VERSION;
+
 			return $this->viewResponse($this->name() . '::help', [
 				'title' => I18N::translate("Help"),
 				'tree' => $tree,
@@ -386,6 +389,7 @@ class SosaModule extends AbstractModule implements ModuleConfigInterface, Module
 				'urlhelp' => $urlhelp,
 				'user' => $user,
 				'bk_xref' => $bk_xref,
+				'version' => $version,
 			]);
 		} catch (Throwable) {
 			return $this->viewResponse($this->name() . '::help', ['title' => I18N::translate("Help") . " → 403",]);
