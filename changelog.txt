@@ -3,7 +3,7 @@
 🇫🇷 https://gustine.eu/mode_emploi/sosa.php
 
 ───────────────────────
-sosa20-module-2026-09.zip
+sosa20-module-2026-11.zip
 
 🇬🇧 Adds a database schema and increases the size of `sosa_xref` to 20 characters to be consistent with the webtrees core.
 
